@@ -30,7 +30,6 @@ local AC_SPRITES = {
 ---@param entity LuaEntity
 ---@return dico.CompactCircuitInfo
 local function ccs_get_info(entity)
-
     local control_behavior = assert(entity.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
 
     return {
@@ -87,12 +86,13 @@ end
 
 return {
     data_updates = function()
+        ---@diagnostic disable-next-line: unnecessary-assert
         assert(data.raw)
 
         local data_util = require('framework.prototypes.data-util')
 
-        local dico_packed = data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.dico_name],
-            const.dico_name_packed, true) --[[@as ArithmeticCombinatorPrototype ]]
+        ---@type data.ArithmeticCombinatorPrototype
+        local dico_packed = assert(data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.dico_name], const.dico_name_packed, true))
 
         -- ArithmeticCombinatorPrototype
         for _, field in pairs(AC_SPRITES) do
@@ -115,6 +115,7 @@ return {
         data:extend { dico_packed }
     end,
     runtime = function()
+        ---@cast script +?
         assert(script)
 
         local Event = require('stdlib.event.event')

@@ -33,4 +33,4 @@ local diode_combinator_recipe = {
 data:extend { diode_combinator_recipe }
 
 assert(data.raw['technology']['circuit-network'])
-table.insert(data.raw['technology']['circuit-network'].effects, { type = 'unlock-recipe', recipe = const.dico_name })
+table.insert(assert(data.raw['technology']['circuit-network'].effects), { type = 'unlock-recipe', recipe = const.dico_name })

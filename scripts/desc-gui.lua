@@ -2,6 +2,7 @@
 -- Diode combinator description editor
 ------------------------------------------------------------------------
 
+---@cast script +?
 assert(script)
 
 local Event = require('stdlib.event.event')
@@ -28,6 +29,7 @@ local function get_gui_event_definition()
             onDescriptionChanged = Gui.onDescriptionChanged,
         },
         cleanup = function(gui)
+            ---@cast gui.context dico.DescGuiContext
             local button = gui.context.button
             if button and button.valid then button.toggled = false end
             return false
@@ -45,6 +47,8 @@ end
 ---@return framework.gui.element_definition ui
 function Gui.getUi(gui)
     local gui_events = gui.gui_events
+
+    local context = gui.context --[[@as dico.DescGuiContext]]
 
     return {
         type = 'frame',
@@ -96,7 +100,7 @@ function Gui.getUi(gui)
                     {
                         type = 'text-box',
                         name = 'description',
-                        text = gui.context.description,
+                        text = context.description,
                         icon_selector = true,
                         style_mods = {
                             horizontally_stretchable = true,
@@ -141,8 +145,7 @@ end
 ----------------------------------------------------------------------------------------------------
 
 ---@param event EventData.on_gui_closed
----@param gui framework.gui
-function Gui.onWindowClosed(event, gui)
+function Gui.onWindowClosed(event)
     Framework.gui_manager:destroyGuiByPlayer(event.player_index)
 end
 
@@ -163,8 +166,8 @@ end
 ---@param event EventData.on_gui_click|framework.gui.custominput_data
 ---@param gui framework.gui
 function Gui.onConfirmDescription(event, gui)
-    ---@type dico.DescGuiContext
-    local context = gui.context
+
+    local context = gui.context --[[@as dico.DescGuiContext ]]
 
     local entity = context.entity
     if entity and entity.valid then
@@ -177,6 +180,7 @@ end
 ---@param event EventData.on_gui_text_changed
 ---@param gui framework.gui
 function Gui.onDescriptionChanged(event, gui)
+    ---@cast gui.context dico.DescGuiContext
     gui.context.description = event.text
 end
 
@@ -184,7 +188,7 @@ end
 -- Open/close
 ----------------------------------------------------------------------------------------------------
 
----@class dico.DescGuiContext
+---@class dico.DescGuiContext : framework.gui.context
 ---@field entity LuaEntity
 ---@field description string
 ---@field button LuaGuiElement

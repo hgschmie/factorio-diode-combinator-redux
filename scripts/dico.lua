@@ -4,10 +4,6 @@
 
 local util = require('util')
 
-local signal_converter = require('framework.signal_converter')
-
-local const = require('lib.constants')
-
 ---@class dico.DiCo
 local DiCo = {}
 
@@ -61,8 +57,10 @@ function DiCo:reconfigure(main)
     local mode = self:getMode(parameters)
     if mode == MODE.unknown then
         self:setMode(parameters, MODE.normal)
-        parameters.first_signal_networks.red = true
-        parameters.first_signal_networks.green = true
+        if parameters.first_signal_networks then
+            parameters.first_signal_networks.red = true
+            parameters.first_signal_networks.green = true
+        end
     end
 
 

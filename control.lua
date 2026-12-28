@@ -4,6 +4,7 @@
 
 This, Framework = require('lib.init')()
 
+---@cast script +?
 assert(script)
 
 local Event = require('stdlib.event.event')
@@ -44,20 +45,9 @@ local function register_events()
         const.dico_name_packed,
     }
 
-    local match_main_entity = Matchers:matchEventEntityName(const.dico_name)
-
     -- entity create / delete
     Event.register(Matchers.CREATION_EVENTS, on_entity_created, match_all_main_entities)
     Event.register(Matchers.DELETION_EVENTS, on_entity_deleted, match_all_main_entities)
-    
-    -- Configuration changes (startup)
-    -- Event.on_configuration_changed(on_configuration_changed)
-
-    -- Entity cloning
-    -- Event.register(defines.events.on_entity_cloned, on_entity_cloned, match_main_entity)
-
-    -- Entity settings pasting
-    -- Event.register(defines.events.on_entity_settings_pasted, on_entity_settings_pasted, match_main_entity)
 
 end
 --------------------------------------------------------------------------------
@@ -79,5 +69,4 @@ Player.register_events(true)
 Event.on_init(on_init)
 Event.on_load(on_load)
 
----@diagnostic disable-next-line: undefined-field
 Framework.post_runtime_stage()
