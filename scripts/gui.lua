@@ -6,7 +6,6 @@ assert(script)
 
 local Event = require('stdlib.event.event')
 local Player = require('stdlib.event.player')
-local table = require('stdlib.utils.table')
 
 local Matchers = require('framework.matchers')
 local tools = require('framework.tools')
@@ -46,6 +45,30 @@ local function get_gui_event_definition()
     }
 end
 
+---@param entity LuaEntity
+---@return LuaArithmeticCombinatorControlBehavior
+local function get_control(entity)
+    return assert(entity.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
+end
+
+---@class dico.GuiConfig
+---@field mode dico.Mode
+---@field red boolean
+---@field green boolean
+
+---@param entity LuaEntity
+---@return dico.GuiConfig
+local function read_config(entity)
+    local control = get_control(entity)
+    local parameters = assert(control.parameters)
+    local wires = parameters.first_signal_networks or { red = true, green = true }
+    return {
+        mode = This.DiCo:getMode(parameters),
+        red = wires.red or false,
+        green = wires.green or false,
+    }
+end
+
 --- Returns the definition of the GUI. All events must be mapped onto constants from the gui_events array.
 ---@param gui framework.gui
 ---@return framework.gui.element_definition ui
@@ -57,17 +80,7 @@ function Gui.getUi(gui)
     local entity = context.entity
     assert(entity and entity.valid)
 
-    local control_behavior = assert(entity.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
-
-    local mode = This.DiCo:getMode(control_behavior.parameters)
-    local red = false
-    local green = false
-
-    if control_behavior.parameters and control_behavior.parameters.first_signal_networks then
-        red = control_behavior.parameters.first_signal_networks.red or false
-        green = control_behavior.parameters.first_signal_networks.green or false
-    end
-
+    local config = read_config(entity)
     local description = entity.combinator_description
     local has_description = description ~= ''
 
@@ -221,7 +234,7 @@ function Gui.getUi(gui)
                                             wire_connector_id = 'red',
                                         },
                                         handler = { [defines.events.on_gui_checked_state_changed] = gui_events.onEnableSignal },
-                                        state = red,
+                                        state = config.red,
                                     },
                                     {
                                         type = 'checkbox',
@@ -231,7 +244,7 @@ function Gui.getUi(gui)
                                             wire_connector_id = 'green',
                                         },
                                         handler = { [defines.events.on_gui_checked_state_changed] = gui_events.onEnableSignal },
-                                        state = green,
+                                        state = config.green,
                                     },
                                     {
                                         type = 'empty-widget',
@@ -242,7 +255,7 @@ function Gui.getUi(gui)
                                         caption = { const:locale('invert') },
                                         name = 'invert',
                                         handler = { [defines.events.on_gui_checked_state_changed] = gui_events.onToggleInvert },
-                                        state = (mode == 2), -- 2 == MODE.invert
+                                        state = (config.mode == 2), -- 2 == MODE.invert
                                     },
                                 },
                             },
@@ -460,22 +473,31 @@ end
 ---@param event EventData.on_gui_checked_state_changed
 ---@param gui framework.gui
 function Gui.onToggleInvert(event, gui)
-
     local context = gui.context --[[@as dico.GuiContext]]
+    if not context.entity.valid then return end
 
-    context.config.mode = event.element.state and 2 or 1
+    local control = get_control(context.entity)
+    local parameters = assert(control.parameters)
+    This.DiCo:setMode(parameters, event.element.state and 2 or 1)
+    control.parameters = parameters
 end
 
 ---@param event EventData.on_gui_checked_state_changed
 ---@param gui framework.gui
 function Gui.onEnableSignal(event, gui)
-
     local context = gui.context --[[@as dico.GuiContext]]
+    if not context.entity.valid then return end
 
     local wire_connector_id = event.element.tags and event.element.tags['wire_connector_id']
-    if not wire_connector_id then return end
+    if wire_connector_id ~= 'red' and wire_connector_id ~= 'green' then return end
 
-    context.config[wire_connector_id] = event.element.state
+    -- Only write the edited field. A paste may have changed the others since the last refresh.
+    local control = get_control(context.entity)
+    local parameters = assert(control.parameters)
+    local wires = parameters.first_signal_networks or { red = true, green = true }
+    wires[wire_connector_id] = event.element.state
+    parameters.first_signal_networks = wires
+    control.parameters = parameters
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -483,21 +505,16 @@ end
 ----------------------------------------------------------------------------------------------------
 
 ---@param gui framework.gui
-local function update_gui(gui)
-
-    local context = gui.context --[[@as dico.GuiContext]]
-
-    ---@type dico.GuiConfig
-    local config = context.config
-
+---@param config dico.GuiConfig
+local function refresh_checkboxes(gui, config)
     local invert = assert(gui:findElement('invert'))
     invert.state = config.mode == 2
 
     local red = assert(gui:findElement('enable-signals-red'))
-    red.state = config.red or false
+    red.state = config.red
 
     local green = assert(gui:findElement('enable-signals-green'))
-    green.state = config.green or false
+    green.state = config.green
 end
 
 ---@param gui framework.gui
@@ -517,7 +534,6 @@ end
 
 ---@param gui framework.gui
 ---@param entity LuaEntity
----@return table<defines.wire_connector_id, boolean> connection_state
 local function refresh_gui(gui, entity)
     local entity_status = assert(entity.status)
 
@@ -534,8 +550,6 @@ local function refresh_gui(gui, entity)
     -- render output signals
     local output_signals = assert(gui:findElement('output-signal-view'))
     render_network_signals(output_signals, entity, { defines.wire_connector_id.combinator_output_red, defines.wire_connector_id.combinator_output_green })
-
-    local connection_state = {}
 
     -- render network ids for Input/Output network header
     for _, pin in pairs { 'input', 'output' } do
@@ -559,7 +573,6 @@ local function refresh_gui(gui, entity)
                     if connect then break end
                 end
 
-                connection_state[connector_id] = connect
                 wire_connection.visible = connect
                 if connect then
                     connections.caption = { 'gui-control-behavior.connected-to-network' }
@@ -568,7 +581,6 @@ local function refresh_gui(gui, entity)
             end
         end
     end
-    return connection_state
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -584,39 +596,11 @@ function Gui.guiUpdater(gui)
     local entity = context.entity
     if not (entity and entity.valid) then return false end
 
-    -- always update wire state and preview
-    local connection_state = refresh_gui(gui, entity)
+    refresh_gui(gui, entity)
+    refresh_checkboxes(gui, read_config(entity))
 
-    local refresh_config = not (context.last_config and table.compare(context.last_config, context.config))
-    local refresh_state = not (context.last_connection_state and table.compare(context.last_connection_state, connection_state))
     local description = entity.combinator_description
-    local refresh_description = context.last_description ~= description
-
-    if refresh_config or refresh_state then
-        update_gui(gui)
-    end
-
-    if refresh_config then
-        local control_behavior = assert(entity.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
-
-        local parameters = assert(util.copy(control_behavior.parameters))
-        This.DiCo:setMode(parameters, context.config.mode)
-
-        if parameters.first_signal_networks then
-            parameters.first_signal_networks.red = context.config.red or false
-            parameters.first_signal_networks.green = context.config.green or false
-        end
-
-        control_behavior.parameters = parameters
-
-        context.last_config = tools.copy(context.config)
-    end
-
-    if refresh_state then
-        context.last_connection_state = connection_state
-    end
-
-    if refresh_description then
+    if context.last_description ~= description then
         update_description(gui, description)
         context.last_description = description
     end
@@ -627,11 +611,6 @@ end
 ----------------------------------------------------------------------------------------------------
 -- open gui handler
 ----------------------------------------------------------------------------------------------------
-
----@class dico.GuiConfig
----@field mode dico.Mode
----@field red boolean?
----@field green boolean?
 
 ---@param event EventData.on_gui_opened
 function Gui.onGuiOpened(event)
@@ -644,28 +623,11 @@ function Gui.onGuiOpened(event)
         return
     end
 
-    local control_behavior = assert(entity.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
-
-    local config = {
-                      mode = This.DiCo:getMode(control_behavior.parameters),
-                      red = false,
-                      green = false,
-                  }
-
-    if control_behavior.parameters and control_behavior.parameters.first_signal_networks then
-        config.red = control_behavior.parameters.first_signal_networks.red or false
-        config.green = control_behavior.parameters.first_signal_networks.green or false
-    end
-
     ---@class dico.GuiContext: framework.gui.context
     ---@field entity LuaEntity
-    ---@field config dico.GuiConfig
-    ---@field last_config dico.GuiConfig?
-    ---@field last_connection_state table<defines.wire_connector_id, boolean>?
     ---@field last_description string?
     local gui_context = {
         entity = entity,
-        config = config,
     }
 
     local gui = Framework.gui_manager:createGui {
