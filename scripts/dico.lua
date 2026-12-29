@@ -2,8 +2,6 @@
 -- Diode Combinator code
 ------------------------------------------------------------------------
 
-local util = require('util')
-
 ---@class dico.DiCo
 local DiCo = {}
 
@@ -52,22 +50,22 @@ end
 function DiCo:reconfigure(main)
     local control_behavior = assert(main.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
 
-    local parameters = assert(util.copy(control_behavior.parameters))
-
+    local parameters = assert(control_behavior.parameters)
     local mode = self:getMode(parameters)
-    if mode == MODE.unknown then
-        self:setMode(parameters, MODE.normal)
-        if parameters.first_signal_networks then
-            parameters.first_signal_networks.red = true
-            parameters.first_signal_networks.green = true
-        end
+    if mode ~= MODE.unknown and not parameters.second_signal
+        and parameters.first_signal and parameters.first_signal.name == 'signal-each'
+        and parameters.output_signal and parameters.output_signal.name == 'signal-each' then
+        return
     end
 
-
-    parameters.first_signal = { type = 'virtual', name = 'signal-each' }
-    parameters.output_signal = { type = 'virtual', name = 'signal-each' }
-
-    control_behavior.parameters = parameters
+    ---@type ArithmeticCombinatorParameters
+    local normalized = {
+        first_signal = { type = 'virtual', name = 'signal-each' },
+        first_signal_networks = parameters.first_signal_networks,
+        output_signal = { type = 'virtual', name = 'signal-each' },
+    }
+    self:setMode(normalized, mode == MODE.invert and MODE.invert or MODE.normal)
+    control_behavior.parameters = normalized
 end
 
 return DiCo

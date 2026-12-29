@@ -623,6 +623,9 @@ function Gui.onGuiOpened(event)
         return
     end
 
+    -- Repair unsupported settings already present in a save.
+    This.DiCo:reconfigure(entity)
+
     ---@class dico.GuiContext: framework.gui.context
     ---@field entity LuaEntity
     ---@field last_description string?

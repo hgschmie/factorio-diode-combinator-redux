@@ -39,6 +39,14 @@ end
 -- event registration and management
 --------------------------------------------------------------------------------
 
+---@param event EventData.on_entity_settings_pasted
+local function on_entity_settings_pasted(event)
+    local destination = event.destination
+    if destination.valid and destination.name == const.dico_name then
+        This.DiCo:reconfigure(destination)
+    end
+end
+
 local function register_events()
     local match_all_main_entities = Matchers:matchEventEntityName {
         const.dico_name,
@@ -48,7 +56,7 @@ local function register_events()
     -- entity create / delete
     Event.register(Matchers.CREATION_EVENTS, on_entity_created, match_all_main_entities)
     Event.register(Matchers.DELETION_EVENTS, on_entity_deleted, match_all_main_entities)
-
+    Event.register(defines.events.on_entity_settings_pasted, on_entity_settings_pasted)
 end
 --------------------------------------------------------------------------------
 -- mod init/load code
