@@ -5,6 +5,7 @@
 
 ---@class (partial) FactorioStorage
 ---@field framework table<string, any>?
+storage = {}
 
 ----------------------------------------------------------------------------------------------------
 --- ghost_manager.lua
