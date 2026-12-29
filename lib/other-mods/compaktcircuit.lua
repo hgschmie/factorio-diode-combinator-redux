@@ -91,8 +91,7 @@ return {
 
         local data_util = require('framework.prototypes.data-util')
 
-        ---@type data.ArithmeticCombinatorPrototype
-        local dico_packed = assert(data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.dico_name], const.dico_name_packed, true))
+        local dico_packed = data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.dico_name], const.dico_name_packed, true)
 
         -- ArithmeticCombinatorPrototype
         for _, field in pairs(AC_SPRITES) do
