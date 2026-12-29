@@ -538,7 +538,7 @@ local function refresh_gui(gui, entity)
     local entity_status = assert(entity.status)
 
     local lamp = assert(gui:findElement('status-lamp'))
-    lamp.sprite = assert(tools.STATUS_SPRITES[entity_status])
+    lamp.sprite = tools.STATUS_SPRITES[entity_status] or tools.STATUS_LEDS.RED
 
     local status = assert(gui:findElement('status-label'))
     status.caption = { tools.STATUS_NAMES[entity_status] }
