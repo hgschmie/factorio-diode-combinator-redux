@@ -1,7 +1,8 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.5
 Date: ????
-  Changes:
+  Bugfixes:
+    - Suppress extra construction smoke when Compact Circuits packs a Diode Combinator.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.4
 Date: 2026-12-29

@@ -50,6 +50,7 @@ local function ccs_create_packed_entity(info, surface, position, force)
         force = force,
         position = position,
         direction = info.direction,
+        create_build_effect_smoke = false,
     })
 
     local control_behavior = assert(packed_entity.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
